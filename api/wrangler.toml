@@ -1,0 +1,30 @@
+name = "samyprint-api"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+# D1 database (orders, prices, settings)
+# Create with: wrangler d1 create samyprint-db
+# then paste the returned database_id below.
+[[d1_databases]]
+binding = "DB"
+database_name = "samyprint-db"
+database_id = "ed82c1c7-b6d9-4f21-af64-d98097a8ac8a"
+migrations_dir = "migrations"
+
+# KV namespace for uploaded customer files (private, API-only access)
+# Create with: wrangler kv namespace create PRINT_FILES
+# then paste the returned id below.
+[[kv_namespaces]]
+binding = "FILES"
+id = "ed69f0ecd4dc4bae9c301332a0cfaccd"
+
+[vars]
+SHOP_NAME = "مكتبة السامي"
+SHOP_PHONE_CALLS_1 = "01009635517"
+SHOP_PHONE_CALLS_2 = "01041939406"
+SHOP_WHATSAPP = "01025634680"
+ALLOWED_ORIGIN = "https://samyprint.pages.dev"
+
+# Secrets (set with: wrangler secret put NAME):
+# ADMIN_PASSWORD  - shop admin login password
+# AUTH_SECRET     - long random string used to sign admin tokens

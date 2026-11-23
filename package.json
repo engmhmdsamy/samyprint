@@ -1,0 +1,7 @@
+{
+  "name": "samyprint",
+  "private": true,
+  "version": "0.1.0",
+  "description": "مكتبة السامي - online print ordering platform",
+  "workspaces": ["api", "web"]
+}
