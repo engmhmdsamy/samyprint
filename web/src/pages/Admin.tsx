@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
+import { waNumber } from '../wa';
 
 const STATUS_LABELS: Record<string, string> = {
   new: 'جديد',
@@ -240,7 +241,7 @@ export default function Admin() {
                       تحميل الملف ⬇️
                     </button>
                     <a
-                      href={`https://wa.me/2${o.phone.replace(/\D/g, '').slice(-10)}`}
+                      href={`https://wa.me/${waNumber(o.phone)}`}
                       target="_blank"
                       rel="noreferrer"
                       className="rounded-lg bg-green-600 px-3 py-2 text-sm font-bold text-white"
@@ -298,3 +299,4 @@ export default function Admin() {
     </div>
   );
 }
+

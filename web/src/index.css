@@ -2,10 +2,17 @@
 
 @theme {
   --font-sans: "Cairo", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Lalezar", "Cairo", sans-serif;
+  --color-brand: #0b6b4f;
+  --color-brand-dark: #084c39;
+  --color-brand-soft: #e8f3ee;
+  --color-cream: #fdfaf3;
+  --color-ink: #14201c;
+  --color-sand: #f6efe2;
 }
 
 body {
   font-family: var(--font-sans);
   background: #f6f7f9;
-  color: #1a1d23;
+  color: var(--color-ink);
 }

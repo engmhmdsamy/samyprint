@@ -1,379 +1,230 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, Config } from '../api';
+import { Icon, IconName } from '../components/Icons';
+import { waNumber } from '../wa';
 
-const STEPS = ['الملف', 'المواصفات', 'بياناتك', 'تأكيد'];
+const PHONES = ['01009635517', '01041939406'];
+const WHATSAPP = '01025634680';
+const MAPS = 'https://www.google.com/maps/search/?api=1&query=31.0345625,30.4601875';
+const ADDRESS = 'شارع صبحي البلكي، أمام مشويات ابن البلد، دمنهور';
+
+const SERVICES: { icon: IconName; title: string; desc: string }[] = [
+  { icon: 'printer', title: 'طباعة أبيض وأسود', desc: 'مستندات وأبحاث وورق رسمي، واضح وسريع.' },
+  { icon: 'palette', title: 'طباعة ألوان', desc: 'بوسترات وصور وعروض، ألوانها مش بهتانة.' },
+  { icon: 'doc', title: 'تصوير مستندات', desc: 'نسخ أي عدد من الورق، أبيض وأسود أو ألوان.' },
+  { icon: 'spiral', title: 'تغليف حلزوني', desc: 'ملازم ومذكرات وأبحاث، تطلع جاهزة للتسليم.' },
+  { icon: 'card', title: 'تغليف حراري ولامينيشن', desc: 'مستندات وكارنيهات، محفوظة من المية والاستعمال.' },
+  { icon: 'pen', title: 'أدوات مكتبية ودفاتر', desc: 'أقلام وكشاكيل وملفات وكل اللي بيحتاجه المكتب.' },
+  { icon: 'bag', title: 'لوازم مدرسية', desc: 'مستلزمات المدرسة للطلبة من أول السنة لآخرها.' },
+  { icon: 'gift', title: 'ألعاب أطفال', desc: 'هدايا وحاجات للولاد تنور أي مناسبة.' },
+];
 
 export default function Home() {
   const [config, setConfig] = useState<Config | null>(null);
-  const [step, setStep] = useState(0);
-  const [file, setFile] = useState<File | null>(null);
-  const [size, setSize] = useState<'A4' | 'A3'>('A4');
-  const [color, setColor] = useState<'bw' | 'color'>('bw');
-  const [copies, setCopies] = useState(1);
-  const [duplex, setDuplex] = useState(false);
-  const [pages, setPages] = useState('');
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [notes, setNotes] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [done, setDone] = useState<{ code: string; est: number } | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    api.config().then(setConfig).catch(() => setError('تعذر الاتصال بالخادم، حاول لاحقًا'));
+    api.config().then(setConfig).catch(() => {});
   }, []);
 
-  const rateKey = `rate_${color === 'color' ? 'color' : 'bw'}_${size === 'A3' ? 'a3' : 'a4'}`;
-  const rate = config?.rates?.[rateKey] ?? 0;
-  const pageCount = parseInt(pages, 10) || 0;
-  const estimate = useMemo(
-    () => (pageCount > 0 ? Math.round(pageCount * copies * rate * 100) / 100 : null),
-    [pageCount, copies, rate]
-  );
-
-  const submit = async () => {
-    if (!file || !name.trim() || !phone.trim()) return;
-    setBusy(true);
-    setError('');
-    try {
-      const form = new FormData();
-      form.append('file', file);
-      form.append('customer_name', name.trim());
-      form.append('phone', phone.trim());
-      form.append('notes', notes);
-      form.append('size', size);
-      form.append('color', color);
-      form.append('copies', String(copies));
-      form.append('duplex', duplex ? '1' : '0');
-      if (pageCount > 0) form.append('pages', String(pageCount));
-      const res = await api.createOrder(form);
-      setDone({ code: res.code, est: res.est_price });
-    } catch (e: any) {
-      const msgs: Record<string, string> = {
-        pdf_only: 'الملف لازم يكون PDF',
-        file_too_large: `حجم الملف أكبر من ${config?.max_file_mb ?? 20} ميجا`,
-        phone_invalid: 'رقم الموبايل غير صحيح',
-        shop_closed: 'المكتبة مش مستقبلة طلبات دلوقتي',
-      };
-      setError(msgs[e.message] || 'حصل خطأ، حاول تاني');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const wa = config?.whatsapp ? `https://wa.me/2${config.whatsapp}` : '';
-
-  if (done) {
-    return (
-      <Shell config={config}>
-        <div className="mx-auto max-w-lg rounded-2xl bg-white p-8 shadow-sm border border-slate-100 text-center">
-          <div className="text-5xl mb-3">✅</div>
-          <h2 className="text-2xl font-extrabold mb-2">طلبك وصل!</h2>
-          <p className="text-slate-600 mb-1">كود التتبع بتاعك:</p>
-          <p className="text-3xl font-extrabold tracking-widest text-emerald-700 mb-4" dir="ltr">{done.code}</p>
-          <p className="text-slate-600 text-sm mb-6">
-            السعر التقديري: <b>{done.est} جنيه</b> — السعر النهائي بيتحدد من المكتبة بعد مراجعة الملف.
-          </p>
-          <Link
-            to={`/track?code=${done.code}`}
-            className="block w-full rounded-xl bg-emerald-600 py-3 font-bold text-white hover:bg-emerald-700"
-          >
-            تابع حالة الطلب
-          </Link>
-          <p className="mt-4 text-xs text-slate-400">سجّل الكود ورقم موبايلك عشان تتابع الطلب</p>
-        </div>
-      </Shell>
-    );
-  }
+  const phones = config?.calls?.length ? config.calls : PHONES;
+  const shopWa = config?.whatsapp || WHATSAPP;
+  const wa = `https://wa.me/${waNumber(shopWa)}?text=${encodeURIComponent('السلام عليكم، عايز أستفسر عن خدمات مكتبة السامي')}`;
 
   return (
-    <Shell config={config}>
-      {/* hero */}
-      <div className="text-center mb-10">
-        <h2 className="text-3xl md:text-4xl font-extrabold leading-snug">
-          اطبع مستنداتك <span className="text-emerald-700">أونلاين</span>
-        </h2>
-        <p className="mt-3 text-slate-600 max-w-xl mx-auto">
-          ارفع ملف الـ PDF، حدد مواصفات الطباعة، واستلم من المحل. من غير مكالمات ولا انتظار.
-        </p>
-      </div>
-
-      {config && !config.shop_open && (
-        <div className="mx-auto max-w-lg mb-6 rounded-xl bg-amber-50 border border-amber-200 p-4 text-center text-amber-800 font-bold">
-          المكتبة مش مستقبلة طلبات أونلاين دلوقتي
+    <div className="min-h-screen bg-cream text-ink">
+      {/* header */}
+      <header className="sticky top-0 z-40 border-b border-black/5 bg-cream/95 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+          <Link to="/" className="font-display text-2xl leading-none text-brand-dark">
+            مكتبة السامي
+          </Link>
+          <nav className="hidden items-center gap-6 text-sm font-bold text-ink/70 sm:flex">
+            <a href="#services" className="hover:text-brand">خدماتنا</a>
+            <a href="#location" className="hover:text-brand">المحل والمواعيد</a>
+            <Link to="/track" className="hover:text-brand">تتبع طلبك</Link>
+          </nav>
+          <a
+            href={wa}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-full bg-brand px-4 py-2 text-sm font-extrabold text-white shadow-sm transition hover:bg-brand-dark"
+          >
+            كلمنا واتساب
+          </a>
         </div>
-      )}
+      </header>
 
-      {/* wizard */}
-      <div className="mx-auto max-w-lg rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
-        {/* step indicator */}
-        <div className="flex justify-between mb-6">
-          {STEPS.map((s, i) => (
-            <div key={s} className="flex-1 text-center">
-              <div
-                className={`mx-auto mb-1 h-8 w-8 rounded-full grid place-items-center text-sm font-bold ${
-                  i <= step ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-500'
-                }`}
-              >
-                {i + 1}
-              </div>
-              <div className={`text-xs ${i <= step ? 'text-emerald-700 font-bold' : 'text-slate-400'}`}>{s}</div>
+      {/* hero */}
+      <section className="relative overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_10%,#e8f3ee_0%,transparent_55%),radial-gradient(circle_at_85%_0%,#f9ecd2_0%,transparent_50%)]" />
+        <div className="relative mx-auto max-w-5xl px-4 pb-12 pt-10 sm:pb-16 sm:pt-16">
+          <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-bold text-brand-dark shadow-sm">
+            <span className="h-2 w-2 rounded-full bg-brand" />
+            فاتحين كل يوم من 10 الصبح لـ 11 بالليل
+          </p>
+          <h1 className="font-display text-4xl leading-[1.25] text-brand-dark sm:text-6xl">
+            كل اللي بيتكتب
+            <br />
+            وبيتطبع في مكان واحد
+          </h1>
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-ink/75 sm:text-lg">
+            مكتبة السامي في دمنهور: طباعة وتصوير مستندات أبيض وأسود أو ألوان بأعلى جودة، تغليف حلزوني وحراري،
+            وأدوات مكتبية ودفاتر ولوازم مدرسية وألعاب.
+          </p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link
+              to="/print"
+              className="rounded-xl bg-brand px-6 py-3 text-base font-extrabold text-white shadow-md shadow-brand/20 transition hover:bg-brand-dark"
+            >
+              اطلب طباعة أونلاين
+            </Link>
+            <a
+              href={wa}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-xl border border-brand/20 bg-white px-6 py-3 text-base font-extrabold text-brand-dark transition hover:border-brand/40"
+            >
+              اسأل عن أي حاجة
+            </a>
+          </div>
+          <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold text-ink/60">
+            <span className="inline-flex items-center gap-1.5"><Icon name="pin" className="h-4 w-4 text-brand" /> {ADDRESS}</span>
+            <span className="inline-flex items-center gap-1.5"><Icon name="printer" className="h-4 w-4 text-brand" /> اطلب من البيت واستلم من المحل</span>
+          </div>
+        </div>
+      </section>
+
+      {/* services */}
+      <section id="services" className="mx-auto max-w-5xl px-4 py-12 sm:py-16">
+        <div className="mb-8 flex items-end justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-extrabold sm:text-3xl">خدماتنا</h2>
+            <p className="mt-1 text-ink/60">كل حاجة المكتبة محتاجاها، من الورقة للكشكول.</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {SERVICES.map((s) => (
+            <div
+              key={s.title}
+              className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div className="mb-3 grid h-11 w-11 place-items-center rounded-xl bg-brand-soft text-brand"><Icon name={s.icon} className="h-6 w-6" /></div>
+              <h3 className="text-base font-extrabold">{s.title}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-ink/60">{s.desc}</p>
             </div>
           ))}
         </div>
+      </section>
 
-        {error && <div className="mb-4 rounded-lg bg-red-50 border border-red-200 p-3 text-red-700 text-sm">{error}</div>}
-
-        {step === 0 && (
-          <div>
-            <button
-              onClick={() => fileInput.current?.click()}
-              className="w-full rounded-xl border-2 border-dashed border-slate-300 p-10 text-center hover:border-emerald-500 transition"
-            >
-              {file ? (
-                <>
-                  <div className="text-3xl mb-2">📄</div>
-                  <div className="font-bold">{file.name}</div>
-                  <div className="text-sm text-slate-500">{(file.size / 1024 / 1024).toFixed(2)} ميجا</div>
-                </>
-              ) : (
-                <>
-                  <div className="text-3xl mb-2">⬆️</div>
-                  <div className="font-bold">اختار ملف PDF</div>
-                  <div className="text-sm text-slate-500">بحد أقصى {config?.max_file_mb ?? 20} ميجا</div>
-                </>
-              )}
-            </button>
-            <input
-              ref={fileInput}
-              type="file"
-              accept="application/pdf,.pdf"
-              className="hidden"
-              onChange={(e) => setFile(e.target.files?.[0] || null)}
-            />
-            <Nav nextDisabled={!file} onNext={() => setStep(1)} />
-          </div>
-        )}
-
-        {step === 1 && (
-          <div className="space-y-5">
-            <Field label="مقاس الورق">
-              <div className="grid grid-cols-2 gap-2">
-                {(['A4', 'A3'] as const).map((s) => (
-                  <Choice key={s} active={size === s} onClick={() => setSize(s)} label={s} />
-                ))}
-              </div>
-            </Field>
-            <Field label="الألوان">
-              <div className="grid grid-cols-2 gap-2">
-                <Choice active={color === 'bw'} onClick={() => setColor('bw')} label="أبيض وأسود" />
-                <Choice active={color === 'color'} onClick={() => setColor('color')} label="ألوان" />
-              </div>
-            </Field>
-            <Field label="عدد النسخ">
-              <input
-                type="number"
-                min={1}
-                max={1000}
-                value={copies}
-                onChange={(e) => setCopies(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                className="w-full rounded-lg border border-slate-300 p-3 text-center font-bold"
-                dir="ltr"
-              />
-            </Field>
-            <Field label="عدد صفحات الملف (لو تعرفه)">
-              <input
-                type="number"
-                min={1}
-                value={pages}
-                onChange={(e) => setPages(e.target.value)}
-                placeholder="هنحسبها تلقائي لو سيبتها فاضية"
-                className="w-full rounded-lg border border-slate-300 p-3 text-center"
-                dir="ltr"
-              />
-            </Field>
-            <label className="flex items-center gap-2 font-bold cursor-pointer">
-              <input type="checkbox" checked={duplex} onChange={(e) => setDuplex(e.target.checked)} className="h-5 w-5 accent-emerald-600" />
-              طباعة على الوجهين
-            </label>
-            <Nav onBack={() => setStep(0)} onNext={() => setStep(2)} />
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="space-y-4">
-            <Field label="الاسم">
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 p-3"
-                placeholder="اسمك الكريم"
-              />
-            </Field>
-            <Field label="رقم الموبايل (واتساب)">
-              <input
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 p-3"
-                placeholder="01xxxxxxxxx"
-                dir="ltr"
-                inputMode="tel"
-              />
-            </Field>
-            <Field label="ملاحظات (اختياري)">
-              <textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 p-3"
-                rows={3}
-                placeholder="أي تفاصيل إضافية عن الطلب"
-              />
-            </Field>
-            <Nav onBack={() => setStep(1)} nextDisabled={!name.trim() || !phone.trim()} onNext={() => setStep(3)} />
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className="space-y-4">
-            <div className="rounded-xl bg-slate-50 p-4 text-sm space-y-1">
-              <Row k="الملف" v={file?.name || ''} />
-              <Row k="المقاس" v={size} />
-              <Row k="الألوان" v={color === 'bw' ? 'أبيض وأسود' : 'ألوان'} />
-              <Row k="النسخ" v={String(copies)} />
-              <Row k="الوجهين" v={duplex ? 'أيوه' : 'لا'} />
-              <Row k="الاسم" v={name} />
-              <Row k="الموبايل" v={phone} ltr />
+      {/* online order */}
+      <section className="mx-auto max-w-5xl px-4 pb-4">
+        <div className="overflow-hidden rounded-3xl bg-brand-dark text-white">
+          <div className="px-6 py-10 sm:px-10 sm:py-12">
+            <h2 className="font-display text-3xl sm:text-4xl">محتاج تطبع حاجة؟ ابعتها من هنا</h2>
+            <p className="mt-2 max-w-lg text-white/75">
+              ارفع ملف الـ PDF، حدد المقاس والألوان وعدد النسخ، وانتظر لما نأكدلك السعر على واتساب. بعدها هتلاقيها جاهزة تستلمها من المحل.
+            </p>
+            <ol className="mt-6 grid gap-3 sm:grid-cols-3">
+              {[
+                ['1', 'ارفع الملف', 'PDF لحد 20 ميجا'],
+                ['2', 'حدد المواصفات', 'مقاس، ألوان، نسخ، وجهين'],
+                ['3', 'استلم من المحل', 'بعد ما نأكدلك السعر'],
+              ].map(([n, t, d]) => (
+                <li key={n} className="rounded-2xl bg-white/10 p-4">
+                  <div className="mb-1 text-xs font-extrabold text-white/60">خطوة {n}</div>
+                  <div className="font-extrabold">{t}</div>
+                  <div className="text-sm text-white/70">{d}</div>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Link
+                to="/print"
+                className="rounded-xl bg-white px-6 py-3 font-extrabold text-brand-dark transition hover:bg-brand-soft"
+              >
+                اطلب طباعة أونلاين
+              </Link>
+              <span className="text-sm text-white/60">مفيش دفع أونلاين، السعر بيتأكد قبل الطباعة.</span>
             </div>
-            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-center">
-              {estimate !== null ? (
-                <>
-                  <div className="text-sm text-emerald-800">السعر التقديري</div>
-                  <div className="text-3xl font-extrabold text-emerald-700">{estimate} جنيه</div>
-                </>
-              ) : (
-                <div className="text-sm text-emerald-800">هنحسب السعر بعد مراجعة عدد الصفحات</div>
-              )}
-              <div className="text-xs text-emerald-700 mt-1">سعر استرشادي — السعر النهائي بيتحدد من المكتبة</div>
-            </div>
-            <button
-              onClick={submit}
-              disabled={busy}
-              className="w-full rounded-xl bg-emerald-600 py-3 font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
-            >
-              {busy ? 'جاري رفع الطلب…' : 'ابعت الطلب 🚀'}
-            </button>
-            <Nav onBack={() => setStep(2)} hideNext />
           </div>
-        )}
-      </div>
+        </div>
+      </section>
 
-      <p className="text-center mt-6 text-sm">
-        <Link to="/track" className="text-emerald-700 font-bold hover:underline">
-          عندك طلب قبل كده؟ تابعه من هنا
-        </Link>
-      </p>
-
-      {/* contact */}
-      {config && (
-        <div className="mx-auto max-w-lg mt-10 rounded-2xl bg-white p-6 shadow-sm border border-slate-100 text-center">
-          <h3 className="font-extrabold mb-3">كلمنا مباشرة</h3>
-          <div className="flex flex-wrap justify-center gap-3">
-            {config.calls.map((p) => (
-              <a key={p} href={`tel:+2${p}`} className="rounded-lg border border-slate-300 px-4 py-2 font-bold hover:bg-slate-50" dir="ltr">
-                📞 {p}
-              </a>
-            ))}
-            {wa && (
-              <a href={wa} target="_blank" rel="noreferrer" className="rounded-lg bg-green-600 px-4 py-2 font-bold text-white hover:bg-green-700" dir="ltr">
-                واتساب {config.whatsapp}
-              </a>
+      {/* location & hours */}
+      <section id="location" className="mx-auto max-w-5xl px-4 py-12 sm:py-16">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+            <h2 className="text-xl font-extrabold">المحل</h2>
+            <p className="mt-3 leading-relaxed text-ink/75">{ADDRESS}</p>
+            <a
+              href={MAPS}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 inline-block rounded-xl border border-brand/20 px-4 py-2 text-sm font-extrabold text-brand-dark hover:border-brand/40"
+            >
+              افتح على الخريطة
+            </a>
+          </div>
+          <div className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+            <h2 className="text-xl font-extrabold">المواعيد</h2>
+            <p className="mt-3 text-ink/75">
+              فاتحين كل يوم
+              <br />
+              <span className="text-2xl font-extrabold text-brand-dark">من 10:00 صباحًا لـ 11:00 مساءً</span>
+            </p>
+            {config && !config.shop_open && (
+              <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm font-bold text-amber-800">
+                استقبال الطلبات أونلاين واقف دلوقتي — كلمنا واتساب وهنظبطه.
+              </p>
             )}
           </div>
         </div>
-      )}
-    </Shell>
-  );
-}
 
-function Shell({ children, config }: { children: React.ReactNode; config: Config | null }) {
-  return (
-    <div className="min-h-screen">
-      <header className="bg-white border-b border-slate-200">
-        <div className="mx-auto max-w-3xl px-4 py-4 flex items-center justify-between">
-          <h1 className="text-xl font-extrabold text-emerald-800">{config?.shop_name || 'مكتبة السامي'}</h1>
-          <Link to="/track" className="text-sm font-bold text-slate-600 hover:text-emerald-700">
-            تتبع طلبك
-          </Link>
+        <div className="mt-4 rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+          <h2 className="text-xl font-extrabold">كلمنا</h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {phones.map((p) => (
+              <a
+                key={p}
+                href={`tel:+2${p}`}
+                dir="ltr"
+                className="inline-flex items-center gap-2 rounded-lg border border-black/10 px-4 py-2 font-bold hover:bg-brand-soft"
+              >
+                <Icon name="phone" className="h-4 w-4" /> {p}
+              </a>
+            ))}
+            <a
+              href={wa}
+              target="_blank"
+              rel="noreferrer"
+              dir="ltr"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#25D366] px-4 py-2 font-bold text-white hover:brightness-95"
+            >
+              <Icon name="chat" className="h-4 w-4" /> واتساب {shopWa}
+            </a>
+          </div>
         </div>
-      </header>
-      <main className="mx-auto max-w-3xl px-4 py-10">{children}</main>
-      <footer className="text-center text-xs text-slate-400 pb-8">مكتبة السامي — أدوات مدرسية ومكتبية وخدمات طباعة</footer>
-    </div>
-  );
-}
+      </section>
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <div className="mb-1 font-bold text-sm">{label}</div>
-      {children}
-    </div>
-  );
-}
+      <footer className="border-t border-black/5 bg-white/60 py-8 text-center text-sm text-ink/50">
+        <div className="font-display text-xl text-brand-dark">مكتبة السامي</div>
+        <p className="mt-1">دمنهور — أدوات مكتبية ومدرسية وخدمات طباعة</p>
+        <p className="mt-2" dir="ltr">
+          {phones.join(' · ')}
+        </p>
+      </footer>
 
-function Choice({ active, onClick, label }: { active: boolean; onClick: () => void; label: string }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`rounded-lg border p-3 font-bold transition ${
-        active ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-slate-300 hover:border-slate-400'
-      }`}
-    >
-      {label}
-    </button>
-  );
-}
-
-function Nav({
-  onBack,
-  onNext,
-  nextDisabled,
-  hideNext,
-}: {
-  onBack?: () => void;
-  onNext?: () => void;
-  nextDisabled?: boolean;
-  hideNext?: boolean;
-}) {
-  return (
-    <div className="mt-6 flex gap-2">
-      {onBack && (
-        <button onClick={onBack} className="flex-1 rounded-xl border border-slate-300 py-3 font-bold hover:bg-slate-50">
-          رجوع
-        </button>
-      )}
-      {!hideNext && onNext && (
-        <button
-          onClick={onNext}
-          disabled={nextDisabled}
-          className="flex-1 rounded-xl bg-slate-800 py-3 font-bold text-white hover:bg-slate-900 disabled:opacity-40"
-        >
-          التالي
-        </button>
-      )}
-    </div>
-  );
-}
-
-function Row({ k, v, ltr }: { k: string; v: string; ltr?: boolean }) {
-  return (
-    <div className="flex justify-between">
-      <span className="text-slate-500">{k}</span>
-      <span className="font-bold" dir={ltr ? 'ltr' : 'rtl'}>
-        {v}
-      </span>
+      {/* mobile whatsapp fab */}
+      <a
+        href={wa}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="واتساب"
+        className="fixed bottom-5 left-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-[#25D366] text-white shadow-lg sm:hidden"
+      >
+        <Icon name="chat" className="h-7 w-7" />
+      </a>
     </div>
   );
 }

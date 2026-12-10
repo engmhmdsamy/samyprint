@@ -8,7 +8,7 @@ compatibility_date = "2026-01-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "samyprint-db"
-database_id = "ed82c1c7-b6d9-4f21-af64-d98097a8ac8a"
+database_id = "<your-d1-database-id>"
 migrations_dir = "migrations"
 
 # KV namespace for uploaded customer files (private, API-only access)
@@ -16,7 +16,7 @@ migrations_dir = "migrations"
 # then paste the returned id below.
 [[kv_namespaces]]
 binding = "FILES"
-id = "ed69f0ecd4dc4bae9c301332a0cfaccd"
+id = "<your-kv-namespace-id>"
 
 [vars]
 SHOP_NAME = "مكتبة السامي"

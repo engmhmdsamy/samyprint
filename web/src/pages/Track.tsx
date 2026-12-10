@@ -42,8 +42,8 @@ export default function Track() {
     <div className="min-h-screen">
       <header className="bg-white border-b border-slate-200">
         <div className="mx-auto max-w-3xl px-4 py-4 flex items-center justify-between">
-          <Link to="/" className="text-xl font-extrabold text-emerald-800">مكتبة السامي</Link>
-          <Link to="/" className="text-sm font-bold text-slate-600 hover:text-emerald-700">طلب جديد</Link>
+          <Link to="/" className="text-xl font-extrabold text-brand-dark">مكتبة السامي</Link>
+          <Link to="/" className="text-sm font-bold text-slate-600 hover:text-brand">طلب جديد</Link>
         </div>
       </header>
       <main className="mx-auto max-w-lg px-4 py-10">
@@ -68,7 +68,7 @@ export default function Track() {
           <button
             onClick={() => search()}
             disabled={busy || !code.trim() || !phone.trim()}
-            className="w-full rounded-xl bg-emerald-600 py-3 font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+            className="w-full rounded-xl bg-brand py-3 font-bold text-white hover:bg-brand-dark disabled:opacity-50"
           >
             {busy ? 'بنبحث…' : 'تابع الطلب'}
           </button>
@@ -87,12 +87,12 @@ export default function Track() {
                   <div key={s.key} className="flex-1 text-center">
                     <div
                       className={`mx-auto mb-1 h-10 w-10 rounded-full grid place-items-center text-lg ${
-                        i <= activeIdx ? 'bg-emerald-600' : 'bg-slate-200 grayscale opacity-50'
+                        i <= activeIdx ? 'bg-brand' : 'bg-slate-200 grayscale opacity-50'
                       }`}
                     >
                       {s.icon}
                     </div>
-                    <div className={`text-xs ${i <= activeIdx ? 'font-bold text-emerald-700' : 'text-slate-400'}`}>{s.label}</div>
+                    <div className={`text-xs ${i <= activeIdx ? 'font-bold text-brand' : 'text-slate-400'}`}>{s.label}</div>
                   </div>
                 ))}
               </div>
@@ -123,3 +123,4 @@ function Row({ k, v, ltr }: { k: string; v: string; ltr?: boolean }) {
     </div>
   );
 }
+
